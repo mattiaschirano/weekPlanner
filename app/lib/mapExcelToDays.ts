@@ -70,8 +70,8 @@ if (category === 'vegetables') category = 'veggies'
     mealEntry.ingredients.push({
   name: ingredient,
   category,
-  mattia: DEFAULT_GRAMS.mattia[category] || 0,
-  silvia: DEFAULT_GRAMS.silvia[category] || 0
+ mattia: DEFAULT_GRAMS.mattia[category as keyof typeof DEFAULT_GRAMS.mattia] || 0,
+silvia: DEFAULT_GRAMS.silvia[category as keyof typeof DEFAULT_GRAMS.silvia] || 0
 })
 
 })
