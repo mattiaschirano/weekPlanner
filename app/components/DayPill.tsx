@@ -1,3 +1,11 @@
+type Props = {
+  day: number
+  label: string
+  isActive: boolean
+  isToday: boolean
+  onClick: () => void
+}
+
 export default function DayPill({
   day,
   label,
@@ -17,8 +25,8 @@ export default function DayPill({
         alignItems: 'center',
         justifyContent: 'center',
         cursor: 'pointer',
-        border: isActive ? '2px, solid, #000000' : '1px, solid, #D0D0D0' ,
-        background: isActive ? '#F5F3F1' : '#F5F3F1',
+        border: isActive ? '2px solid #000000' : '1px solid #D0D0D0',
+        background: '#F5F3F1',
               
 
         transform: isActive ? 'scale(1.02)' : 'scale(1)',
