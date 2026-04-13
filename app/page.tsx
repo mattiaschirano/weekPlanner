@@ -1,65 +1,182 @@
-import Image from "next/image";
+'use client'
+
+import { useState } from 'react'
+import { generateWeek } from './lib/generateWeek'
+import Header from './components/Header'
+import MealCard from './components/MealCard'
+import { parseExcel } from './lib/parseExcel'
+import { mapExcelToDays } from './lib/mapExcelToDays'
+
+const orderedTypes = ['breakfast', 'lunch', 'dinner']
+
+const labels: Record<string, string> = {
+  breakfast: 'Colazione',
+  lunch: 'Pranzo',
+  dinner: 'Cena'
+}
+
+const colors: Record<string, string> = {
+  breakfast: '#E6D3A3',
+  lunch: '#A5C3B7',
+  dinner: '#FF6501'
+}
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+  const [days, setDays] = useState<any[]>([])
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [selectedMeal, setSelectedMeal] = useState<string | null>(null)
+
+  const [direction, setDirection] = useState(0)
+
+  const handleGenerate = async () => {
+    const data = await generateWeek()
+    setDays(data)
+  }
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0]
+  if (!file) return
+
+  const rows = await parseExcel(file)
+
+  const mappedDays = mapExcelToDays(rows)
+
+  console.log('MAPPED:', mappedDays)
+
+  setDays(mappedDays)
+}
+
+
+  const goPrev = () => {
+    setCurrentIndex(prev => Math.max(prev - 1, 0))
+    setSelectedMeal(null)
+  }
+
+  const goNext = () => {
+    setCurrentIndex(prev => Math.min(prev + 1, days.length - 1))
+    setSelectedMeal(null)
+  }
+
+  const currentDay = days[currentIndex]
+
+  if (days.length === 0) {
+    return (
+      <main style={{ padding: 40 }}>
+        <h2>Nessun piano</h2>
+        <button onClick={handleGenerate}>Genera settimana</button>
+        <input
+  type="file"
+  accept=".xlsx, .xls"
+  onChange={handleImport}
+  style={{ marginTop: 20 }}
+/>
       </main>
-    </div>
-  );
+    )
+  }
+
+  const mealsByType = currentDay.meals.reduce((acc: any, meal: any) => {
+    if (!acc[meal.meal_type]) acc[meal.meal_type] = []
+    acc[meal.meal_type].push(meal)
+    return acc
+  }, {})
+
+  return (
+    <main
+  style={{
+    height: '100vh',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden'
+  }}
+>
+      <Header
+  days={days}
+  currentIndex={currentIndex}
+  setCurrentIndex={setCurrentIndex}
+  setDirection={setDirection}
+  setSelectedMeal={setSelectedMeal}
+/>
+
+      <div
+  style={{
+    flex: 1,
+    position: 'relative',
+    marginTop: 32, 
+  }}
+>
+        {orderedTypes.map((type, index) => {
+          const meals = mealsByType[type]
+          if (!meals) return null
+
+          const isSelected = selectedMeal === type
+          const isHidden = selectedMeal && selectedMeal !== type
+
+          const height = isSelected
+            ? '100%'
+            : `calc(100% - ${index * 80}px)`
+
+          return (
+            <div
+              key={type}
+              style={{
+              position: 'absolute',
+                bottom: -24,
+                left: 0,
+                right: 0,
+                height,
+                overflow: 'hidden',
+                zIndex: isSelected ? 10 : index,
+
+                transform: isSelected
+                  ? 'translateY(-24px) scale(1)'
+                  : isHidden
+                  ? 'translateY(120%) '
+                  : `translateY(${index * 12}px) `,
+
+                opacity: 1,
+
+                transition: isSelected
+                  ? 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)'
+                  : 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
+
+                willChange: 'transform'
+}}
+            >
+              <MealCard
+                title={labels[type]}
+                meals={meals}
+                color={colors[type]}
+                onClick={() => {
+                  if (!selectedMeal) setSelectedMeal(type)
+                }}
+                isSelected={isSelected}
+              />
+            </div>
+          )
+        })}
+      </div>
+
+      {selectedMeal && (
+        <button
+          onClick={() => setSelectedMeal(null)}
+          style={{
+            position: 'fixed',
+            bottom: 40,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: 70,
+            height: 70,
+            borderRadius: '50%',
+            background: '#1F2A1F',
+            color: '#D7FF2F',
+            border: 'none',
+            fontSize: 24,
+            zIndex:9999
+          }}
+        >
+          ×
+        </button>
+      )}
+    </main>
+  )
 }
